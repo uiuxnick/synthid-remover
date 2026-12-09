@@ -41,7 +41,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { o
           {n('maxUploadMb', 'Max upload (MB)', c.maxUploadMb, 'Enforced on /api/process')}
           {n('maxBatchSize', 'Max batch size', c.maxBatchSize, 'Applies once batch upload ships')}
           {n('rateLimitPerMin', 'Rate limit (requests/min)', c.rateLimitPerMin, 'Enforced from Phase 5')}
-          {n('anonTrialRuns', 'Anonymous trial runs', c.anonTrialRuns, 'Server-enforced from Phase 5')}
+          {n('anonTrialRuns', 'Guest images per day (server)', c.anonTrialRuns, 'Per IP per day for direct API calls. 0 = unlimited. The per-minute rate limit still applies.')}
         </div>
       </section>
       <button className={btn}>Save settings</button>

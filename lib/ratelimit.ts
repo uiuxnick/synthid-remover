@@ -67,10 +67,10 @@ export function clientIp(req: Request): string {
 const ipHash = (ip: string) =>
   createHash('sha256').update(`${process.env.AUTH_SECRET ?? ''}:${ip}`).digest('hex').slice(0, 32);
 
-const TRIAL_WINDOW_S = 30 * 24 * 3600;
+const TRIAL_WINDOW_S = 24 * 3600;
 
 /**
- * Server-side anonymous trial: at most `max` runs per IP per 30 days. Only a hash of the IP is stored.
+ * Server-side anonymous trial: at most `max` runs per IP per 24 hours. Only a hash of the IP is stored.
  * This is a speed bump (shared NATs and IP rotation exist), not identity proof; real usage needs an account.
  */
 export async function consumeAnonTrial(ip: string, max: number): Promise<boolean> {

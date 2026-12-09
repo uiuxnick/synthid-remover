@@ -160,7 +160,7 @@ const settingsSchema = z.object({
   maxUploadMb: z.coerce.number().int().min(1).max(100),
   maxBatchSize: z.coerce.number().int().min(1).max(200),
   rateLimitPerMin: z.coerce.number().int().min(1).max(10000),
-  anonTrialRuns: z.coerce.number().int().min(0).max(50),
+  anonTrialRuns: z.coerce.number().int().min(0).max(1000),
 });
 const PLAN_ID = /^plan_[A-Za-z0-9]{8,30}$/;
 

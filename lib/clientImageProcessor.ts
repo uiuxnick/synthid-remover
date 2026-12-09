@@ -27,6 +27,55 @@ export interface ClientProvenanceAudit {
  * Forensic byte-level scanner on client-side base64 image strings.
  * Verifies that zero C2PA (caBX / JUMBF), EXIF, XMP, ICC, or IPTC chunks survive.
  */
+/**
+ * Browsers add their own blocks when a canvas is exported: Chrome writes an sRGB ICC profile into
+ * every JPEG. They are not the user's metadata, but they are metadata, so remove them before the
+ * audit. JPEG: drop APP1-APP15 and COM segments (APP0/JFIF is kept). PNG: drop iCCP, eXIf and text
+ * chunks. Pixel data is not touched. Other formats are returned unchanged.
+ */
+export function stripExportMetadata(dataUrl: string): string {
+  const comma = dataUrl.indexOf(',');
+  if (comma < 0) return dataUrl;
+  const head = dataUrl.slice(0, comma + 1);
+  const bin = atob(dataUrl.slice(comma + 1));
+  const src = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) src[i] = bin.charCodeAt(i);
+  const out: number[] = [];
+  const copy = (a: number, b: number) => { for (let i = a; i < b; i++) out.push(src[i]); };
+
+  if (src[0] === 0xff && src[1] === 0xd8) {
+    copy(0, 2);
+    let o = 2;
+    while (o + 4 <= src.length && src[o] === 0xff) {
+      const marker = src[o + 1];
+      if (marker === 0xda) break; // start of scan: the rest is image data
+      const len = (src[o + 2] << 8) | src[o + 3];
+      if (len < 2 || o + 2 + len > src.length) return dataUrl; // malformed: leave untouched
+      const drop = (marker >= 0xe1 && marker <= 0xef) || marker === 0xfe;
+      if (!drop) copy(o, o + 2 + len);
+      o += 2 + len;
+    }
+    copy(o, src.length);
+  } else if (src[0] === 0x89 && src[1] === 0x50 && src[2] === 0x4e && src[3] === 0x47) {
+    copy(0, 8);
+    let o = 8;
+    while (o + 12 <= src.length) {
+      const len = ((src[o] << 24) | (src[o + 1] << 16) | (src[o + 2] << 8) | src[o + 3]) >>> 0;
+      const type = String.fromCharCode(src[o + 4], src[o + 5], src[o + 6], src[o + 7]);
+      const end = o + 12 + len;
+      if (end > src.length) return dataUrl;
+      if (!['iCCP', 'eXIf', 'tEXt', 'zTXt', 'iTXt', 'tIME'].includes(type)) copy(o, end);
+      o = end;
+    }
+  } else {
+    return dataUrl;
+  }
+
+  let str = '';
+  for (let i = 0; i < out.length; i += 0x8000) str += String.fromCharCode.apply(null, out.slice(i, i + 0x8000));
+  return head + btoa(str);
+}
+
 export function scanBase64Provenance(base64Data: string): ClientProvenanceAudit {
   const binaryString = atob(base64Data.split(',')[1] || '');
   const len = binaryString.length;
@@ -550,7 +599,7 @@ export async function processImageClientSide(
   const format = options.format || 'png';
   const mimeType = format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
   const exportQuality = options.quality ? options.quality / 100 : 0.95;
-  const base64Image = canvas.toDataURL(mimeType, exportQuality);
+  const base64Image = stripExportMetadata(canvas.toDataURL(mimeType, exportQuality));
 
   // 4. Perform Real Forensic Byte-Level Provenance Audit on Client Base64
   const provenanceAudit = scanBase64Provenance(base64Image);
@@ -722,7 +771,7 @@ export async function inpaintImageClientSide(
   logs.push(`[SUCCESS] Wiped C2PA Content Credentials and EXIF metadata.`);
 
   const mimeType = format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
-  const base64Image = canvas.toDataURL(mimeType, 0.95);
+  const base64Image = stripExportMetadata(canvas.toDataURL(mimeType, 0.95));
   const provenanceAudit = scanBase64Provenance(base64Image);
   const executionTimeMs = Date.now() - startTime;
   logs.push(`[COMPLETE] Client inpainting finished in ${executionTimeMs}ms.`);

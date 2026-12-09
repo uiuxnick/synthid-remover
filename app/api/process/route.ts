@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
       result = await cleanForUser({ user: { id: user.id, email: user.email, name: user.name }, req: parsed });
     } else {
       // Anonymous landing-page trial, enforced per IP on the server.
-      if (!(await consumeAnonTrial(ip, cfg.anonTrialRuns))) {
+      if (cfg.anonTrialRuns > 0 && !(await consumeAnonTrial(ip, cfg.anonTrialRuns))) {
         return NextResponse.json(
           { error: 'Free trial used up. Create an account to continue.', code: 'TRIAL_EXHAUSTED' },
           { status: 403 }

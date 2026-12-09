@@ -303,7 +303,7 @@ model AppConfig {
   maxUploadMb       Int   @default(25)
   maxBatchSize      Int   @default(20)
   rateLimitPerMin   Int   @default(30)
-  anonTrialRuns     Int   @default(2)
+  anonTrialRuns     Int   @default(20) // per IP per 24 hours, for direct API calls
 
   updatedAt DateTime @updatedAt
   updatedBy String?

@@ -85,11 +85,15 @@ export function Workspace({ mode = 'full' }: { mode?: 'full' | 'trial' }) {
     if (!selectedFile) return;
 
     if (mode === 'trial') {
-      if (getTrialRuns() >= TRIAL_LIMIT) {
-        toast.error('Free trial used up', { description: 'Create a free account to keep going.' });
+      if (TRIAL_LIMIT !== null && getTrialRuns() >= TRIAL_LIMIT) {
+        toast.error(`You have used today's ${TRIAL_LIMIT} free images`, { description: 'Come back tomorrow, or create a free account to keep going now.' });
         return;
       }
-      recordTrialRun();
+      const used = recordTrialRun();
+      if (TRIAL_LIMIT !== null) {
+        const left = TRIAL_LIMIT - used;
+        if (left <= 3) toast(`${left} free image${left === 1 ? '' : 's'} left today`);
+      }
     }
 
     setIsProcessing(true);

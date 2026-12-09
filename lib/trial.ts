@@ -1,26 +1,43 @@
 /**
- * Landing-page playground allowance. Soft, client-side gate (localStorage): it limits casual
- * use and drives signups, but is NOT a security control. Server-enforced limits for anonymous
- * traffic arrive with rate limiting on /api/process in Phase 5.
+ * Guest allowance for the in-browser trial: TRIAL_LIMIT images per calendar day (local time).
+ * Soft, client-side gate in localStorage. It limits casual use and nudges signups, but it is NOT a
+ * security control: the in-browser trial never touches the server. Direct calls to /api/process are
+ * capped separately on the server per IP (AppConfig.anonTrialRuns per 24 hours).
  */
-const KEY = 'sr_trial_runs_v1';
-export const TRIAL_LIMIT = 2;
+const KEY = 'sr_trial_day_v2';
+/** Images a guest may run per day in the browser. null = unlimited (current setting). */
+export const TRIAL_LIMIT: number | null = null;
 
-export function getTrialRuns(): number {
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+};
+
+function read(): { day: string; runs: number } {
   try {
-    const n = Number(window.localStorage.getItem(KEY));
-    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+    const v = JSON.parse(window.localStorage.getItem(KEY) ?? 'null');
+    if (v && v.day === today() && Number.isFinite(v.runs)) return { day: v.day, runs: Math.max(0, Math.floor(v.runs)) };
   } catch {
-    return 0;
+    /* missing or corrupt: start the day fresh */
   }
+  return { day: today(), runs: 0 };
+}
+
+/** Runs used today. Resets automatically when the date changes. */
+export function getTrialRuns(): number {
+  return read().runs;
+}
+
+export function trialRunsLeft(): number {
+  return TRIAL_LIMIT === null ? Infinity : Math.max(0, TRIAL_LIMIT - getTrialRuns());
 }
 
 export function recordTrialRun(): number {
-  const next = getTrialRuns() + 1;
+  const next = { day: today(), runs: read().runs + 1 };
   try {
-    window.localStorage.setItem(KEY, String(next));
+    window.localStorage.setItem(KEY, JSON.stringify(next));
   } catch {
     /* storage unavailable (private mode): allow the run, nothing to persist */
   }
-  return next;
+  return next.runs;
 }

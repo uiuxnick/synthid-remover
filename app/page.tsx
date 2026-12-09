@@ -70,7 +70,7 @@ export default function LandingPage() {
             <div id="try" data-ui className="h-card mx-auto max-w-[920px] scroll-mt-24 p-3 text-left sm:p-5">
               <HeroTool />
             </div>
-            <p className="mt-5 text-[15px] text-h-muted">Two free images, no sign-up. Video needs a free account.</p>
+            <p className="mt-5 text-[15px] text-h-muted">Unlimited free images, no sign-up. Video needs a free account.</p>
           </Reveal>
         </div>
       </section>

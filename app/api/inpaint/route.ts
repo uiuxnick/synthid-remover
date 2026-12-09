@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
         }
         throw e;
       }
-    } else if (!(await consumeAnonTrial(ip, cfg.anonTrialRuns))) {
+    } else if (cfg.anonTrialRuns > 0 && !(await consumeAnonTrial(ip, cfg.anonTrialRuns))) {
       return NextResponse.json({ error: 'Free trial used up. Create an account to continue.', code: 'TRIAL_EXHAUSTED' }, { status: 403 });
     }
 
